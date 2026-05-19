@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id         String     @id @default(cuid())
+  clerkId    String     @unique
+  email      String     @unique
+  name       String?
+  avatar     String?
+  role       Role       @default(USER)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  favorites  Favorite[]
+  inquiries  Inquiry[]
+  properties Property[]
+}
+
+model Property {
+  id          String           @id @default(cuid())
+  agentId     String
+  title       String
+  description String
+  category    PropertyCategory
+  price       Decimal          @db.Decimal(12, 2)
+  address     String
+  city        String
+  state       String
+  zip         String
+  lat         Float?
+  lng         Float?
+  status      PropertyStatus   @default(PENDING)
+  rejectionReason String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  favorites   Favorite[]
+  images      Image[]
+  inquiries   Inquiry[]
+  agent       User             @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  details     PropertyDetails?
+
+  @@index([category])
+  @@index([status])
+  @@index([city])
+  @@index([agentId])
+}
+
+model PropertyDetails {
+  id          String              @id @default(cuid())
+  propertyId  String              @unique
+  commercial  CommercialDetails?
+  property    Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  rental      RentalDetails?
+  residential ResidentialDetails?
+}
+
+model ResidentialDetails {
+  id           String          @id @default(cuid())
+  propertyId   String          @unique
+  beds         Int
+  baths        Float
+  sqft         Int
+  yearBuilt    Int?
+  lotSize      Float?
+  propertyType ResidentialType
+  property     PropertyDetails @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model CommercialDetails {
+  id            String              @id @default(cuid())
+  propertyId    String              @unique
+  sqft          Int
+  zoning        String?
+  parkingSpaces Int?
+  leaseType     CommercialLeaseType
+  yearBuilt     Int?
+  property      PropertyDetails     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model RentalDetails {
+  id            String          @id @default(cuid())
+  propertyId    String          @unique
+  monthlyRent   Decimal         @db.Decimal(10, 2)
+  deposit       Decimal         @db.Decimal(10, 2)
+  leaseDuration Int
+  furnished     RentalFurnished
+  availableFrom DateTime
+  propertyType  String
+  property      PropertyDetails @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Image {
+  id                 String   @id @default(cuid())
+  propertyId         String
+  url                String
+  cloudinaryPublicId String
+  isPrimary          Boolean  @default(false)
+  order              Int      @default(0)
+  createdAt          DateTime @default(now())
+  property           Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+}
+
+model Inquiry {
+  id           String   @id @default(cuid())
+  userId       String
+  propertyId   String
+  message      String
+  contactEmail String
+  contactPhone String?
+  createdAt    DateTime @default(now())
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([propertyId])
+}
+
+enum Role {
+  USER
+  AGENT
+  ADMIN
+}
+
+enum PropertyCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  RENTAL
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ResidentialType {
+  HOUSE
+  APARTMENT
+  CONDO
+  TOWNHOUSE
+}
+
+enum CommercialLeaseType {
+  NNN
+  GROSS
+  MODIFIED
+}
+
+enum RentalFurnished {
+  FURNISHED
+  UNFURNISHED
+  SEMI_FURNISHED
+}
